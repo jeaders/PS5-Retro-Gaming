@@ -1,0 +1,234 @@
+/* ============================================================
+   PlayStation 5 · Sistema di design
+   Tema scuro "premium" ispirato all'interfaccia Orbis.
+   ============================================================ */
+
+:root {
+  --bg-0: #04060b;
+  --bg-1: #070b14;
+  --bg-2: #0b1220;
+
+  --blue: #0070d1;
+  --blue-2: #2b8ff0;
+  --cyan: #58c7ff;
+
+  --ink: #ffffff;
+  --ink-dim: rgba(232, 240, 255, 0.64);
+  --ink-mute: rgba(232, 240, 255, 0.4);
+
+  --panel: rgba(12, 18, 30, 0.72);
+  --panel-2: rgba(17, 25, 41, 0.92);
+  --stroke: rgba(255, 255, 255, 0.09);
+  --stroke-strong: rgba(255, 255, 255, 0.22);
+
+  --radius-s: 8px;
+  --radius: 14px;
+  --radius-l: 22px;
+
+  --font: 'Inter', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+
+  --shadow-soft: 0 18px 50px rgba(0, 0, 0, 0.55);
+  --shadow-focus: 0 0 0 3px rgba(255, 255, 255, 0.92), 0 0 34px rgba(43, 143, 240, 0.55),
+    0 24px 60px rgba(0, 0, 0, 0.7);
+
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --ease-out: cubic-bezier(0.16, 0.84, 0.34, 1);
+  --ease-spring: cubic-bezier(0.34, 1.36, 0.5, 1);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  width: 100%;
+}
+
+/* Su mobile usa l'altezza dinamica reale (barre del browser in/out). */
+@supports (height: 100dvh) {
+  html,
+  body,
+  #root {
+    height: 100dvh;
+  }
+}
+
+body {
+  font-family: var(--font);
+  color: var(--ink);
+  background: var(--bg-0);
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  letter-spacing: 0.01em;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* I campi di testo restano selezionabili. */
+input,
+textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+#root {
+  position: relative;
+  isolation: isolate;
+}
+
+button {
+  font-family: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+  letter-spacing: inherit;
+  touch-action: manipulation;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 99px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+/* ---------- utilità ---------- */
+.u-hidden {
+  display: none !important;
+}
+
+.u-grain {
+  display: none;
+}
+
+/* ---------- animazioni ---------- */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes pulse-glow {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes float-y {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes spin-slow {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -400px 0;
+  }
+  100% {
+    background-position: 400px 0;
+  }
+}
+
+.anim-fade {
+  animation: fade-in 0.5s var(--ease) both;
+}
+.anim-rise {
+  animation: rise-in 0.55s var(--ease) both;
+}
+
+/* Transizione morbida fra le viste della shell (solo transform/opacity: GPU-friendly). */
+@keyframes view-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.994);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.view-slot {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  animation: view-in 0.42s var(--ease-out) both;
+  will-change: opacity, transform;
+}
+
+/* Comparsa progressiva degli elementi di primo livello della vista. */
+.view-slot > .view > *:not(.home-bg) {
+  animation: rise-in 0.5s var(--ease-out) both;
+}
+.view-slot > .view > *:nth-child(2) {
+  animation-delay: 0.05s;
+}
+.view-slot > .view > *:nth-child(3) {
+  animation-delay: 0.1s;
+}
+.view-slot > .view > *:nth-child(4) {
+  animation-delay: 0.14s;
+}

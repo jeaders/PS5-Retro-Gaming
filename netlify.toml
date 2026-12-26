@@ -1,0 +1,15 @@
+# Configurazione di deploy per Netlify.
+# Netlify la legge automaticamente: comando di build, cartella da pubblicare
+# e regola SPA (tutte le rotte servono index.html).
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "20"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
