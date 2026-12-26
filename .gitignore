@@ -26,6 +26,9 @@ npm-debug.log*
 .env.*
 !.env.example
 
+# Netlify CLI
+.netlify
+
 # ROM, BIOS e salvataggi caricati dall'utente.
 # Il progetto non distribuisce contenuti protetti da copyright: questi file
 # restano solo in locale e non vengono mai pubblicati.

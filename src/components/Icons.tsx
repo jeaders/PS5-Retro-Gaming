@@ -33,6 +33,7 @@ export type IconName =
   | 'check'
   | 'plus'
   | 'close'
+  | 'save'
   | 'gamepad'
   | 'clock'
   | 'info'
@@ -156,6 +157,13 @@ const PATHS: Record<IconName, JSX.Element> = {
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   plus: <path d="M12 5v14M5 12h14" />,
   close: <path d="M6 6l12 12M18 6L6 18" />,
+  save: (
+    <>
+      <path d="M5 4.5h10.5L19.5 8.5V19.5H5z" />
+      <path d="M8.5 4.5v5h7v-5" />
+      <path d="M8 19.5v-5.5h8v5.5" />
+    </>
+  ),
   gamepad: (
     <>
       <path d="M7 8h10a5 5 0 0 1 4.8 6.4l-.8 3A2.6 2.6 0 0 1 16.5 18l-2-2h-5l-2 2a2.6 2.6 0 0 1-4.5-1.6l-.8-3A5 5 0 0 1 7 8z" />

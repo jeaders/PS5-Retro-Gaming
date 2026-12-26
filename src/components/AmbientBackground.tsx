@@ -61,6 +61,16 @@ export function AmbientBackground({ accent, paused = false }: { accent: string; 
   pausedRef.current = paused
   const reduceMotion = useSystem((s) => s.prefs.reduceMotion)
 
+  /** Comandi imperativi di avvio/arresto del loop, impostati dall'effetto di setup. */
+  const startRef = useRef<(() => void) | null>(null)
+  const stopRef = useRef<(() => void) | null>(null)
+
+  // Spegne o riaccende lo sfondo quando si apre/chiude un gioco.
+  useEffect(() => {
+    if (paused) stopRef.current?.()
+    else startRef.current?.()
+  }, [paused])
+
   useEffect(() => {
     const mount = mountRef.current
     if (!mount) return
@@ -134,24 +144,42 @@ export function AmbientBackground({ accent, paused = false }: { accent: string; 
     const motion = reduceMotion ? 0.25 : 1
     const scaleUniform = { get: () => window.innerHeight * dpr * 0.5 }
 
-    const animate = () => {
+    const frame = () => {
       const dt = Math.min(0.05, clock.getDelta())
-      if (!pausedRef.current) {
-        elapsed += dt * motion
-        for (const l of layers) l.material.uniforms.uTime.value = elapsed
+      elapsed += dt * motion
+      for (const l of layers) l.material.uniforms.uTime.value = elapsed
 
-        target.set(accentRef.current)
-        current.lerp(target, 0.03)
+      target.set(accentRef.current)
+      current.lerp(target, 0.03)
 
-        camera.position.x = Math.sin(elapsed * 0.08) * 3
-        camera.position.y = 4 + Math.cos(elapsed * 0.1) * 1.4
-        camera.lookAt(0, 0, 0)
+      camera.position.x = Math.sin(elapsed * 0.08) * 3
+      camera.position.y = 4 + Math.cos(elapsed * 0.1) * 1.4
+      camera.lookAt(0, 0, 0)
 
-        renderer.render(scene, camera)
-      }
-      raf = requestAnimationFrame(animate)
+      renderer.render(scene, camera)
     }
-    animate()
+
+    const loop = () => {
+      frame()
+      raf = requestAnimationFrame(loop)
+    }
+
+    // Durante i giochi lo sfondo viene spento del tutto (loop + canvas nascosto):
+    // così non sottrae né CPU né GPU all'emulatore.
+    startRef.current = () => {
+      if (raf) return
+      renderer.domElement.style.display = ''
+      clock.getDelta() // scarta il tempo trascorso in pausa
+      loop()
+    }
+    stopRef.current = () => {
+      if (raf) cancelAnimationFrame(raf)
+      raf = 0
+      renderer.domElement.style.display = 'none'
+    }
+
+    if (pausedRef.current) stopRef.current()
+    else startRef.current()
 
     const onResize = () => {
       camera.aspect = window.innerWidth / window.innerHeight

@@ -94,8 +94,10 @@ L'obiettivo non è un mockup, ma una piccola console *funzionante* nel browser:
 - **Profilo** con statistiche derivate dall'uso reale (tempo di gioco, titoli avviati, trofei, preferiti).
 - **Impostazioni** complete: account, schermo, audio, rete, sistema e pairing del controller.
 - **Retro Station**: emulazione di **32 sistemi** tramite core libretro/WASM (EmulatorJS). Supporta ROM *drag & drop*, BIOS per i sistemi che lo richiedono e controlli predefiniti per ogni emulatore.
+- **Salvataggi persistenti**: dalla HUD in partita salvi e carichi la tua partita (stati e save file in IndexedDB), che resta disponibile anche dopo aver chiuso il browser.
+- **Cache automatica delle ROM**: ogni ROM giocata viene conservata in locale (IndexedDB) dopo il primo avvio e riparte con un tocco dalla sezione *Già avviati*, senza ri-selezionare il file.
 - **15 titoli giocabili** web-native: Astro Drift, Neon Pulse, 2048, Neon Serpent, Brick Blitz, Block Cascade, Mind Match, Pong Arena, Sky Hopper, Void Invaders, Tris, Forza 4, Campo Minato, Sequenza — più la Retro Station.
-- **Sfondo 3D** in Three.js che reagisce alla selezione e va in pausa durante i giochi per liberare GPU.
+- **Sfondo 3D** in Three.js che reagisce alla selezione e si spegne completamente durante i giochi per lasciare tutta la GPU all'emulatore.
 - **Controlli adattivi**: mouse e tastiera su desktop, **Gamepad API** per pad fisici via Bluetooth, **gamepad virtuale trasparente** su touch.
 - **Responsive**: layout ottimizzato per desktop, tablet e smartphone, in verticale e orizzontale.
 
@@ -172,12 +174,16 @@ pubblicazione e redirect SPA (`/* → /index.html`): non serve configurare nulla
 
 ### Opzione B — Da terminale (Netlify CLI)
 
+La CLI è già installata tra le dipendenze di sviluppo del progetto, quindi bastano gli script:
+
 ```bash
-npm i -g netlify-cli
-netlify login
-netlify init      # collega un sito esistente o ne crea uno nuovo
-netlify deploy --prod
+npm install            # installa anche la Netlify CLI (netlify-cli)
+npx netlify login      # autenticazione
+npm run deploy         # netlify deploy --prod (usa netlify.toml)
 ```
+
+Per provare il sito esattamente come in produzione è disponibile anche `npm run netlify:dev`
+(ambiente Netlify + server Vite locale).
 
 ## Note legali
 

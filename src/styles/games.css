@@ -359,6 +359,7 @@
 
 /* ----------------------------- Retro Station (emulatore) ----------------------------- */
 .retro {
+  position: relative;
   width: 100%;
   height: 100%;
   min-height: 0;
@@ -609,6 +610,112 @@
 .retro__hud-hint {
   font-size: 11.5px;
   color: var(--ink-mute);
+}
+.retro__hud-dot {
+  width: 7px;
+  height: 7px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 8px currentColor;
+}
+.retro__toast {
+  position: absolute;
+  left: 50%;
+  top: 22px;
+  transform: translateX(-50%);
+  z-index: 6;
+  padding: 10px 20px;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 650;
+  color: #04121f;
+  background: #fff;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
+  animation: retro-toast-in 0.24s var(--ease-out) both;
+  pointer-events: none;
+}
+@keyframes retro-toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -8px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+.retro__cached {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: rgba(43, 143, 240, 0.08);
+  border: 1px solid rgba(43, 143, 240, 0.3);
+}
+.retro__cached-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  color: #a9d2ff;
+}
+.retro__cached-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.retro__cached-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.retro__cached-open {
+  flex: 1 1 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--stroke);
+  transition: background 0.18s var(--ease), transform 0.18s var(--ease);
+}
+.retro__cached-open.is-focused {
+  background: rgba(255, 255, 255, 0.16);
+  transform: translateX(2px);
+}
+.retro__cached-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.retro__cached-del {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  border-radius: 10px;
+  color: var(--ink-mute);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--stroke);
+  transition: background 0.18s var(--ease), color 0.18s var(--ease);
+}
+.retro__cached-del.is-focused {
+  color: #ff8f8f;
+  background: rgba(255, 90, 90, 0.16);
+}
+.retro__cached-note {
+  font-size: 11.5px;
+  color: var(--ink-mute);
+  line-height: 1.6;
 }
 
 /* ----------------------------- Comandi virtuali (touch) ----------------------------- */

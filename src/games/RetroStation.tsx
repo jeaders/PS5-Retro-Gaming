@@ -5,6 +5,7 @@ import { useSystem } from '../state/useSystem'
 import { audio } from '../lib/audio'
 import { useCoarsePointer } from '../lib/useDevice'
 import { RETRO_GROUPS, RETRO_SYSTEMS, getRetroSystem } from './systems'
+import { deleteRom, getRom, listRoms, putRom, saveRom, type CachedRom } from '../lib/romStore'
 import type { GameProps } from './types'
 
 /**
@@ -94,15 +95,62 @@ function buildDocument(
   window.EJS_gameName = ${safe(name)};
   window.EJS_gameID = ${gameId};
   ${biosUrl ? `window.EJS_biosUrl = ${safe(biosUrl)};` : ''}
-  ${
-    touch
-      ? "window.EJS_defaultOptions = { 'virtual-gamepad': 'enabled' };"
-      : ''
-  }
+  window.EJS_defaultOptions = {
+    'save-state-location': 'browser',
+    'save-save-interval': '30',
+    ${touch ? "'virtual-gamepad': 'enabled'," : ''}
+  };
   window.EJS_startOnLoaded = true;
   window.EJS_color = '#2b8ff0';
   window.EJS_backgroundColor = '#05070d';
   window.EJS_volume = 0.7;
+</script>
+<script>
+  // Ponte con l'interfaccia: salva e carica i salvataggi dentro il browser.
+  // EmulatorJS conserva gli stati in IndexedDB, quindi restano tra le sessioni.
+  (function () {
+    function emu() { return window.EJS_emulator || null; }
+    function stateKey() {
+      var e = emu();
+      try { return e && e.getBaseFileName ? e.getBaseFileName(true) + '.state' : null; }
+      catch (_) { return null; }
+    }
+    function reply(type, extra) {
+      var msg = extra || {};
+      msg.type = type;
+      parent.postMessage(msg, '*');
+    }
+    window.addEventListener('message', function (ev) {
+      var data = ev.data;
+      if (!data || typeof data !== 'object' || typeof data.type !== 'string') return;
+      var e = emu();
+      if (!e || !e.gameManager || !e.storage) { reply('retro:error'); return; }
+      try {
+        if (data.type === 'retro:save') {
+          var state = e.gameManager.getState();
+          try { e.gameManager.saveSaveFiles(); } catch (_) {}
+          e.storage.states.put(stateKey(), state).then(function () { reply('retro:saved'); });
+        } else if (data.type === 'retro:load') {
+          e.storage.states.get(stateKey()).then(function (s) {
+            if (s) { e.gameManager.loadState(s); reply('retro:loaded'); }
+            else { reply('retro:empty'); }
+          });
+        } else if (data.type === 'retro:stateInfo') {
+          e.storage.states.get(stateKey()).then(function (s) {
+            reply('retro:stateInfo', { exists: !!s });
+          });
+        }
+      } catch (_) { reply('retro:error'); }
+    });
+    // Appena il gioco parte comunica all'interfaccia se esiste già un salvataggio.
+    window.EJS_onGameStart = function () {
+      var e = emu();
+      if (!e || !e.storage) return;
+      e.storage.states.get(stateKey()).then(function (s) {
+        reply('retro:stateInfo', { exists: !!s });
+      });
+    };
+  })();
 </script>
 <script src="https://cdn.emulatorjs.org/stable/data/loader.js"></script>
 </body>
@@ -126,6 +174,15 @@ export function RetroStation({ paused, onTrophy, onExit }: GameProps) {
   const biosUrlRef = useRef<string | null>(null)
   const trophyRef = useRef(false)
 
+  /** ROM già avviate, conservate nel browser per riaprirle senza ri-selezionarle. */
+  const [cached, setCached] = useState<CachedRom[]>([])
+  /** Indica se per il gioco in corso esiste un salvataggio nel browser. */
+  const [hasSave, setHasSave] = useState(false)
+  const [toast, setToast] = useState<string | null>(null)
+  const toastTimer = useRef<number | null>(null)
+  /** Callback risolta quando l'iframe conferma il salvataggio. */
+  const pendingSave = useRef<(() => void) | null>(null)
+
   const system = getRetroSystem(systemId) ?? RETRO_SYSTEMS[0]
 
   // Rilascia gli URL dei blob (ROM/BIOS) quando cambiano o allo smontaggio.
@@ -136,6 +193,132 @@ export function RetroStation({ paused, onTrophy, onExit }: GameProps) {
     },
     [],
   )
+
+  const refreshCache = () => {
+    void listRoms().then(setCached)
+  }
+
+  useEffect(() => {
+    refreshCache()
+  }, [])
+
+  const showToast = (text: string) => {
+    setToast(text)
+    if (toastTimer.current) window.clearTimeout(toastTimer.current)
+    toastTimer.current = window.setTimeout(() => setToast(null), 1800)
+  }
+
+  useEffect(() => {
+    const onMessage = (e: MessageEvent) => {
+      const data = e.data as { type?: string; exists?: boolean } | null
+      if (!data || typeof data.type !== 'string') return
+      switch (data.type) {
+        case 'retro:saved':
+          pendingSave.current?.()
+          pendingSave.current = null
+          showToast('Partita salvata')
+          setHasSave(true)
+          break
+        case 'retro:error':
+          pendingSave.current?.()
+          pendingSave.current = null
+          break
+        case 'retro:loaded':
+          showToast('Partita caricata')
+          break
+        case 'retro:empty':
+          showToast('Nessun salvataggio trovato')
+          break
+        case 'retro:stateInfo':
+          setHasSave(!!data.exists)
+          break
+      }
+    }
+    window.addEventListener('message', onMessage)
+    return () => {
+      window.removeEventListener('message', onMessage)
+      if (toastTimer.current) window.clearTimeout(toastTimer.current)
+    }
+  }, [])
+
+  const postToFrame = (message: Record<string, unknown>) => {
+    frameRef.current?.contentWindow?.postMessage(message, '*')
+  }
+
+  /** Chiede all'emulatore di salvare e attende la conferma (o un breve timeout). */
+  const saveGame = () =>
+    new Promise<void>((resolve) => {
+      const win = frameRef.current?.contentWindow
+      if (!win) {
+        resolve()
+        return
+      }
+      let settled = false
+      const finish = () => {
+        if (settled) return
+        settled = true
+        window.clearTimeout(timer)
+        resolve()
+      }
+      const timer = window.setTimeout(finish, 700)
+      pendingSave.current = finish
+      win.postMessage({ type: 'retro:save' }, '*')
+    })
+
+  const startRom = (name: string, blob: Blob) => {
+    if (urlRef.current) URL.revokeObjectURL(urlRef.current)
+    const url = URL.createObjectURL(blob)
+    urlRef.current = url
+    setHasSave(false)
+    setRom({ name, url })
+    if (!trophyRef.current) {
+      trophyRef.current = true
+      onTrophy()
+    }
+    audio.play('open')
+  }
+
+  /** Avvia una ROM scelta dall'utente e la copia nella cache locale. */
+  const loadRom = (file: File) => {
+    startRom(file.name, file)
+    void saveRom(systemId, file)
+      .then((record) => {
+        if (record) refreshCache()
+      })
+      .catch(() => {
+        /* Cache non disponibile (spazio o IndexedDB): la partita funziona comunque. */
+      })
+  }
+
+  /** Riapre una ROM già in cache, aggiornandone la data d'uso. */
+  const launchCached = async (entry: CachedRom) => {
+    const record = (await getRom(entry.id)) ?? entry
+    startRom(record.name, record.blob)
+    void putRom({ ...record, updatedAt: Date.now() }).then(refreshCache)
+  }
+
+  const removeCached = async (entry: CachedRom) => {
+    await deleteRom(entry.id)
+    refreshCache()
+    audio.play('back')
+    showToast('Gioco rimosso dalla memoria')
+  }
+
+  const loadBios = (file: File) => {
+    if (biosUrlRef.current) URL.revokeObjectURL(biosUrlRef.current)
+    const url = URL.createObjectURL(file)
+    biosUrlRef.current = url
+    setBios({ name: file.name, url })
+    audio.play('select')
+  }
+
+  const backToSetup = async () => {
+    await saveGame()
+    audio.play('back')
+    setRom(null)
+  }
+
+  const systemCached = cached.filter((r) => r.systemId === systemId)
 
   const query2 = query.trim().toLowerCase()
   const grouped = useMemo(
@@ -152,31 +335,6 @@ export function RetroStation({ paused, onTrophy, onExit }: GameProps) {
       })).filter((g) => g.systems.length > 0),
     [query2],
   )
-
-  const loadRom = (file: File) => {
-    if (urlRef.current) URL.revokeObjectURL(urlRef.current)
-    const url = URL.createObjectURL(file)
-    urlRef.current = url
-    setRom({ name: file.name, url })
-    if (!trophyRef.current) {
-      trophyRef.current = true
-      onTrophy()
-    }
-    audio.play('open')
-  }
-
-  const loadBios = (file: File) => {
-    if (biosUrlRef.current) URL.revokeObjectURL(biosUrlRef.current)
-    const url = URL.createObjectURL(file)
-    biosUrlRef.current = url
-    setBios({ name: file.name, url })
-    audio.play('select')
-  }
-
-  const backToSetup = () => {
-    audio.play('back')
-    setRom(null)
-  }
 
   if (rom) {
     return (
@@ -209,6 +367,27 @@ export function RetroStation({ paused, onTrophy, onExit }: GameProps) {
               ? 'Controller a schermo attivo'
               : 'Frecce = D-Pad · Z = A · X = B · A = X · S = Y · Invio = Start'}
           </span>
+          <Focusable
+            id="retro-save"
+            className="btn"
+            onActivate={() => {
+              audio.play('select')
+              void saveGame()
+            }}
+          >
+            <Icon name="save" size={16} /> Salva
+          </Focusable>
+          <Focusable
+            id="retro-load"
+            className="btn"
+            onActivate={() => {
+              audio.play('select')
+              postToFrame({ type: 'retro:load' })
+            }}
+          >
+            <Icon name="download" size={16} /> Carica
+            {hasSave && <span className="retro__hud-dot" aria-hidden="true" />}
+          </Focusable>
           <Focusable id="retro-change" className="btn" onActivate={backToSetup}>
             Cambia gioco
           </Focusable>
@@ -225,6 +404,8 @@ export function RetroStation({ paused, onTrophy, onExit }: GameProps) {
             </Focusable>
           )}
         </div>
+
+        {toast && <div className="retro__toast">{toast}</div>}
       </div>
     )
   }
@@ -357,6 +538,43 @@ export function RetroStation({ paused, onTrophy, onExit }: GameProps) {
           )}
         </div>
 
+        {systemCached.length > 0 && (
+          <div className="retro__cached">
+            <div className="retro__cached-title">
+              <Icon name="clock" size={15} /> Già avviati · {system.name}
+            </div>
+            <div className="retro__cached-list">
+              {systemCached.map((entry) => (
+                <div className="retro__cached-row" key={entry.id}>
+                  <Focusable
+                    id={`retro-cached-${entry.id}`}
+                    className="retro__cached-open"
+                    onActivate={() => {
+                      audio.play('open')
+                      void launchCached(entry)
+                    }}
+                  >
+                    <Icon name="play" size={15} />
+                    <span className="retro__cached-name">{entry.name}</span>
+                  </Focusable>
+                  <Focusable
+                    id={`retro-cached-del-${entry.id}`}
+                    className="retro__cached-del"
+                    onActivate={() => void removeCached(entry)}
+                    ariaLabel={`Rimuovi ${entry.name} dalla memoria`}
+                  >
+                    <Icon name="close" size={15} />
+                  </Focusable>
+                </div>
+              ))}
+            </div>
+            <p className="retro__cached-note">
+              Le ROM restano salvate nel browser dopo il primo avvio: ripartono subito, senza
+              ri-selezionare il file.
+            </p>
+          </div>
+        )}
+
         <div className="retro__keys">
           <div className="retro__keys-title">
             <Icon name="gamepad" size={15} /> Comandi predefiniti
@@ -390,6 +608,8 @@ export function RetroStation({ paused, onTrophy, onExit }: GameProps) {
           rispettivi proprietari.
         </p>
       </div>
+
+      {toast && <div className="retro__toast">{toast}</div>}
     </div>
   )
 }
