@@ -10,7 +10,6 @@
   display: flex;
   flex-direction: column;
   animation: game-launch 0.42s var(--ease-out) both;
-  will-change: opacity, transform;
 }
 @keyframes game-launch {
   from {
@@ -34,10 +33,13 @@
   padding: 16px 26px;
   background: linear-gradient(180deg, rgba(0, 0, 0, 0.7), transparent);
   opacity: 0;
+  /* Invisibile e non cliccabile: non deve coprire i comandi dell'emulatore. */
+  pointer-events: none;
   transition: opacity 0.3s var(--ease);
 }
 .game-host__bar.is-visible {
   opacity: 1;
+  pointer-events: auto;
 }
 .game-host__title {
   font-size: 15px;
@@ -588,7 +590,9 @@
 .retro__hud {
   position: absolute;
   left: 50%;
-  bottom: 18px;
+  /* In alto: il menu dell'emulatore (barra + impostazioni) vive in basso,
+     quindi i due non si sovrappongono mai. */
+  top: 14px;
   transform: translateX(-50%);
   display: flex;
   align-items: center;
@@ -597,7 +601,22 @@
   border-radius: 99px;
   background: rgba(6, 10, 18, 0.86);
   border: 1px solid var(--stroke);
-  max-width: min(92%, 900px);
+  max-width: min(94%, 900px);
+  /* Solo i pulsanti catturano i click: il resto non copre i comandi
+     dell'emulatore che stanno sotto. */
+  pointer-events: none;
+  transition: opacity 0.18s var(--ease), visibility 0.18s var(--ease);
+}
+.retro__hud button {
+  pointer-events: auto;
+  flex: 0 0 auto;
+}
+/* Il menu dell'emulatore copre la schermata: nascondiamo i comandi esterni
+   per non bloccare le sue opzioni (in alto su touch, in basso su desktop). */
+.retro__hud.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
 .retro__hud-name {
   font-size: 12.5px;
@@ -622,7 +641,8 @@
 .retro__toast {
   position: absolute;
   left: 50%;
-  top: 22px;
+  /* In basso per non finire sopra i comandi (che stanno in alto). */
+  bottom: 20px;
   transform: translateX(-50%);
   z-index: 6;
   padding: 10px 20px;
@@ -638,7 +658,7 @@
 @keyframes retro-toast-in {
   from {
     opacity: 0;
-    transform: translate(-50%, -8px);
+    transform: translate(-50%, 8px);
   }
   to {
     opacity: 1;
@@ -932,7 +952,7 @@
     padding: 18px 14px;
   }
   .retro__hud {
-    bottom: 10px;
+    top: 10px;
     gap: 8px;
     padding: 7px 10px;
     max-width: 94%;
@@ -979,10 +999,17 @@
   }
 }
 
-/* Su touch la barra resta in alto: in basso ci sono i comandi a schermo. */
+/* Su touch lasciamo libero l'angolo in alto a destra: lì EmulatorJS mette il
+   pulsante del controller virtuale, che altrimenti finirebbe sotto i comandi. */
 @media (pointer: coarse) {
   .retro__hud {
-    top: 12px;
-    bottom: auto;
+    left: 10px;
+    right: 46px;
+    top: 10px;
+    transform: none;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    max-width: none;
+    border-radius: 18px;
   }
 }

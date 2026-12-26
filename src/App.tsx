@@ -95,6 +95,14 @@ export default function App() {
     if (!booted) audio.stopAmbient()
   }, [booted])
 
+  // La musica ambient non deve suonare sopra i giochi, né rubare risorse audio
+  // all'emulatore: va in pausa quando un gioco è aperto e riparte dopo.
+  useEffect(() => {
+    if (!booted) return
+    if (view === 'game') audio.stopAmbient()
+    else if (useSystem.getState().prefs.ambientMusic) audio.startAmbient()
+  }, [booted, view])
+
   if (!booted) return <BootSequence />
 
   const focusedGame = PLAYABLE_GAMES.find((g) => focusedId === `game-${g.id}`)

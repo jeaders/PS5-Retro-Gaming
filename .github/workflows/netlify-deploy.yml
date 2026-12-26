@@ -1,0 +1,44 @@
+# Deploy automatico su Netlify a ogni push sul branch di produzione.
+#
+# Richiede due secret del repository (Settings → Secrets and variables → Actions):
+#   NETLIFY_AUTH_TOKEN : token personale Netlify (User settings → Applications → Personal access tokens)
+#   NETLIFY_SITE_ID    : ID del sito ps5retro (Site configuration → Site information → Site ID)
+#
+# Il sito pubblico è https://ps5retro.netlify.app/ — questo workflow lo aggiorna
+# automaticamente, senza dover installare nulla in locale.
+
+name: Deploy su Netlify
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: netlify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Installa le dipendenze
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Deploy su Netlify
+        run: npx netlify-cli deploy --prod --dir=dist
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}

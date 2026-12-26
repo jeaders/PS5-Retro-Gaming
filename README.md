@@ -12,7 +12,9 @@ Boot sequence, home a tile, libreria, store live, profilo, impostazioni, minigio
 [![Three.js](https://img.shields.io/badge/Three.js-0.169-000000.svg?style=flat-square&logo=three.js&logoColor=white)](https://threejs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6.svg?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![Node](https://img.shields.io/badge/Node-20+-339933.svg?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org)
-[![Deploy: Netlify](https://img.shields.io/badge/Deploy-Netlify-00C7B7.svg?style=flat-square&logo=netlify&logoColor=white)](#deploy-su-netlify)
+[![Deploy: Netlify](https://img.shields.io/badge/Deploy-Netlify-00C7B7.svg?style=flat-square&logo=netlify&logoColor=white)](https://ps5retro.netlify.app/)
+
+### ▶︎ [Apri la live demo — ps5retro.netlify.app](https://ps5retro.netlify.app/)
 
 <sub>Progetto dimostrativo, non affiliato a Sony Interactive Entertainment. Vedi le <a href="#note-legali">note legali</a>.</sub>
 
@@ -96,6 +98,7 @@ L'obiettivo non è un mockup, ma una piccola console *funzionante* nel browser:
 - **Retro Station**: emulazione di **32 sistemi** tramite core libretro/WASM (EmulatorJS). Supporta ROM *drag & drop*, BIOS per i sistemi che lo richiedono e controlli predefiniti per ogni emulatore.
 - **Salvataggi persistenti**: dalla HUD in partita salvi e carichi la tua partita (stati e save file in IndexedDB), che resta disponibile anche dopo aver chiuso il browser.
 - **Cache automatica delle ROM**: ogni ROM giocata viene conservata in locale (IndexedDB) dopo il primo avvio e riparte con un tocco dalla sezione *Già avviati*, senza ri-selezionare il file.
+- **Turbo / velocità dialoghi**: il pulsante *Turbo* in partita attiva il fast-forward dell'emulatore (×3) per accelerare i dialoghi e le sequenze lente (utile su titoli come Pokémon).
 - **15 titoli giocabili** web-native: Astro Drift, Neon Pulse, 2048, Neon Serpent, Brick Blitz, Block Cascade, Mind Match, Pong Arena, Sky Hopper, Void Invaders, Tris, Forza 4, Campo Minato, Sequenza — più la Retro Station.
 - **Sfondo 3D** in Three.js che reagisce alla selezione e si spegne completamente durante i giochi per lasciare tutta la GPU all'emulatore.
 - **Controlli adattivi**: mouse e tastiera su desktop, **Gamepad API** per pad fisici via Bluetooth, **gamepad virtuale trasparente** su touch.
@@ -114,7 +117,10 @@ L'obiettivo non è un mockup, ma una piccola console *funzionante* nel browser:
 
 ## Avvio in locale
 
-Requisiti: **Node.js 20+** e npm.
+Vuoi provarla subito senza installare nulla? La versione online è già pronta su
+**[ps5retro.netlify.app](https://ps5retro.netlify.app/)**.
+
+Per lavorare al codice, invece, servono **Node.js 20+** e npm.
 
 ```bash
 # 1. Clona il repository
@@ -163,18 +169,28 @@ docs/           Banner e screenshot usati in questo README
 
 ## Deploy su Netlify
 
-Il repository include già [`netlify.toml`](netlify.toml) con comando di build, cartella di
-pubblicazione e redirect SPA (`/* → /index.html`): non serve configurare nulla a mano.
+Il sito live è **[ps5retro.netlify.app](https://ps5retro.netlify.app/)**. Il repository include già
+[`netlify.toml`](netlify.toml) con comando di build, cartella di pubblicazione e redirect SPA
+(`/* → /index.html`): non serve configurare nulla a mano.
 
-### Opzione A — Da GitHub (consigliata)
+### Deploy automatico (già configurato)
 
-1. Su Netlify: **Add new site → Import an existing project → GitHub**.
-2. Seleziona il repository; comando di build, publish directory e versione di Node vengono letti da `netlify.toml`.
-3. Avvia il deploy: ogni push sul branch di produzione aggiorna automaticamente il sito.
+Ogni push sul branch `main` aggiorna il sito **da solo**, senza passaggi manuali, tramite il
+workflow [`.github/workflows/netlify-deploy.yml`](.github/workflows/netlify-deploy.yml). Per attivarlo
+servono una sola volta due secret del repository (*Settings → Secrets and variables → Actions*):
 
-### Opzione B — Da terminale (Netlify CLI)
+| Secret | Dove si trova |
+| --- | --- |
+| `NETLIFY_AUTH_TOKEN` | Netlify → *User settings → Applications → Personal access tokens* |
+| `NETLIFY_SITE_ID` | Netlify → sito `ps5retro` → *Site configuration → Site information → Site ID* |
 
-La CLI è già installata tra le dipendenze di sviluppo del progetto, quindi bastano gli script:
+Da quel momento `git push` pubblica la nuova versione. In alternativa, il deploy può essere gestito
+direttamente da Netlify collegando la repository GitHub (*Add new site → Import an existing project*):
+anche in questo caso ogni push in produzione ricostruisce il sito.
+
+### Deploy manuale (facoltativo)
+
+La Netlify CLI è già tra le dipendenze di sviluppo del progetto:
 
 ```bash
 npm install            # installa anche la Netlify CLI (netlify-cli)
@@ -204,7 +220,7 @@ Rilasciato sotto licenza **MIT** — vedi il file [LICENSE](LICENSE).
 
 **Realizzato da Alex Mirici — Web Developer**
 
-<a href="https://github.com/jeaders">github.com/jeaders</a> · <a href="mailto:alexmirici@gmail.com">alexmirici@gmail.com</a>
+<a href="https://github.com/jeaders">github.com/jeaders</a>
 
 <sub>© 2026 Alex Mirici. Distribuito con licenza MIT.</sub>
 

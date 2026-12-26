@@ -41,6 +41,7 @@ export type IconName =
   | 'globe'
   | 'external'
   | 'refresh'
+  | 'fastForward'
 
 const PATHS: Record<IconName, JSX.Element> = {
   gear: (
@@ -202,9 +203,15 @@ const PATHS: Record<IconName, JSX.Element> = {
       <path d="M20 5v6h-6" />
     </>
   ),
+  fastForward: (
+    <>
+      <path d="M5.5 5.5L12 12l-6.5 6.5z" />
+      <path d="M12.5 5.5L19 12l-6.5 6.5z" />
+    </>
+  ),
 }
 
-const FILLED: IconName[] = ['play', 'heart', 'media']
+const FILLED: IconName[] = ['play', 'heart', 'media', 'fastForward']
 
 export function Icon({ name, size = 22, className, style }: IconProps) {
   const filled = FILLED.includes(name)

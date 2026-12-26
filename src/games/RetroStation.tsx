@@ -98,16 +98,19 @@ function buildDocument(
   window.EJS_defaultOptions = {
     'save-state-location': 'browser',
     'save-save-interval': '30',
+    'ff-ratio': '3',
     ${touch ? "'virtual-gamepad': 'enabled'," : ''}
   };
+  window.EJS_disableCue = true;
   window.EJS_startOnLoaded = true;
   window.EJS_color = '#2b8ff0';
   window.EJS_backgroundColor = '#05070d';
   window.EJS_volume = 0.7;
 </script>
 <script>
-  // Ponte con l'interfaccia: salva e carica i salvataggi dentro il browser.
-  // EmulatorJS conserva gli stati in IndexedDB, quindi restano tra le sessioni.
+  // Ponte con l'interfaccia: salvataggi, velocità dei dialoghi (turbo) e stato
+  // del menu. EmulatorJS conserva gli stati in IndexedDB, quindi restano tra le
+  // sessioni; il menu aperto viene comunicato per non coprirlo con i comandi.
   (function () {
     function emu() { return window.EJS_emulator || null; }
     function stateKey() {
@@ -124,24 +127,49 @@ function buildDocument(
       var data = ev.data;
       if (!data || typeof data !== 'object' || typeof data.type !== 'string') return;
       var e = emu();
-      if (!e || !e.gameManager || !e.storage) { reply('retro:error'); return; }
+      if (!e) { reply('retro:error'); return; }
       try {
-        if (data.type === 'retro:save') {
+        if (data.type === 'retro:turbo') {
+          if (!e.gameManager) { reply('retro:error'); return; }
+          // Attiva/disattiva il "fast forward": accelera i dialoghi nei giochi lenti.
+          if (typeof e.changeSettingOption === 'function') {
+            e.changeSettingOption('fastForward', data.on ? 'enabled' : 'disabled');
+          } else {
+            e.isFastForward = !!data.on;
+            e.gameManager.toggleFastForward(data.on ? 1 : 0);
+          }
+          reply('retro:turbo', { on: !!data.on });
+        } else if (data.type === 'retro:save') {
+          if (!e.gameManager || !e.storage) { reply('retro:error'); return; }
           var state = e.gameManager.getState();
           try { e.gameManager.saveSaveFiles(); } catch (_) {}
           e.storage.states.put(stateKey(), state).then(function () { reply('retro:saved'); });
         } else if (data.type === 'retro:load') {
+          if (!e.gameManager || !e.storage) { reply('retro:error'); return; }
           e.storage.states.get(stateKey()).then(function (s) {
             if (s) { e.gameManager.loadState(s); reply('retro:loaded'); }
             else { reply('retro:empty'); }
           });
         } else if (data.type === 'retro:stateInfo') {
+          if (!e.storage) { reply('retro:error'); return; }
           e.storage.states.get(stateKey()).then(function (s) {
             reply('retro:stateInfo', { exists: !!s });
           });
         }
       } catch (_) { reply('retro:error'); }
     });
+    // Avvisa l'interfaccia quando si apre il menu dell'emulatore: i comandi
+    // esterni si nascondono così da non coprire le opzioni del menu.
+    var lastMenu = null;
+    setInterval(function () {
+      var e = emu();
+      if (!e) return;
+      var open = false;
+      try {
+        open = !!e.settingsMenuOpen || (typeof e.isPopupOpen === 'function' && e.isPopupOpen());
+      } catch (_) {}
+      if (open !== lastMenu) { lastMenu = open; reply('retro:menu', { open: open }); }
+    }, 140);
     // Appena il gioco parte comunica all'interfaccia se esiste già un salvataggio.
     window.EJS_onGameStart = function () {
       var e = emu();
@@ -178,6 +206,10 @@ export function RetroStation({ paused, onTrophy, onExit }: GameProps) {
   const [cached, setCached] = useState<CachedRom[]>([])
   /** Indica se per il gioco in corso esiste un salvataggio nel browser. */
   const [hasSave, setHasSave] = useState(false)
+  /** Velocità dialoghi (fast forward) attiva nell'emulatore. */
+  const [turbo, setTurbo] = useState(false)
+  /** Vero quando è aperto il menu dell'emulatore: i comandi esterni si nascondono. */
+  const [menuOpen, setMenuOpen] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
   const toastTimer = useRef<number | null>(null)
   /** Callback risolta quando l'iframe conferma il salvataggio. */
@@ -210,7 +242,9 @@ export function RetroStation({ paused, onTrophy, onExit }: GameProps) {
 
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
-      const data = e.data as { type?: string; exists?: boolean } | null
+      const data = e.data as
+        | { type?: string; exists?: boolean; open?: boolean; on?: boolean }
+        | null
       if (!data || typeof data.type !== 'string') return
       switch (data.type) {
         case 'retro:saved':
@@ -231,6 +265,12 @@ export function RetroStation({ paused, onTrophy, onExit }: GameProps) {
           break
         case 'retro:stateInfo':
           setHasSave(!!data.exists)
+          break
+        case 'retro:menu':
+          setMenuOpen(!!data.open)
+          break
+        case 'retro:turbo':
+          setTurbo(!!data.on)
           break
       }
     }
@@ -265,11 +305,20 @@ export function RetroStation({ paused, onTrophy, onExit }: GameProps) {
       win.postMessage({ type: 'retro:save' }, '*')
     })
 
+  /** Accende o spegne la velocità dialoghi (fast forward) dell'emulatore. */
+  const toggleTurbo = () => {
+    const next = !turbo
+    setTurbo(next)
+    postToFrame({ type: 'retro:turbo', on: next })
+  }
+
   const startRom = (name: string, blob: Blob) => {
     if (urlRef.current) URL.revokeObjectURL(urlRef.current)
     const url = URL.createObjectURL(blob)
     urlRef.current = url
     setHasSave(false)
+    setTurbo(false)
+    setMenuOpen(false)
     setRom({ name, url })
     if (!trophyRef.current) {
       trophyRef.current = true
@@ -358,7 +407,7 @@ export function RetroStation({ paused, onTrophy, onExit }: GameProps) {
 
         {paused && <div className="retro__pause">In pausa</div>}
 
-        <div className="retro__hud">
+        <div className={`retro__hud${menuOpen || paused ? ' is-hidden' : ''}`}>
           <span className="retro__hud-name">
             {system.name} · {rom.name}
           </span>
@@ -367,6 +416,16 @@ export function RetroStation({ paused, onTrophy, onExit }: GameProps) {
               ? 'Controller a schermo attivo'
               : 'Frecce = D-Pad · Z = A · X = B · A = X · S = Y · Invio = Start'}
           </span>
+          <Focusable
+            id="retro-turbo"
+            className={`btn${turbo ? ' btn--primary' : ''}`}
+            onActivate={() => {
+              audio.play('toggle')
+              toggleTurbo()
+            }}
+          >
+            <Icon name="fastForward" size={16} /> {turbo ? 'Turbo ×3' : 'Turbo'}
+          </Focusable>
           <Focusable
             id="retro-save"
             className="btn"

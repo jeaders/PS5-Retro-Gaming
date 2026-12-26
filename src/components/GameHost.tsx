@@ -108,16 +108,20 @@ export function GameHost() {
 
   return (
     <div className="game-host">
-      <div className={`game-host__bar${barVisible || confirmExit ? ' is-visible' : ''}`}>
-        <div>
-          <div className="game-host__title">{game.title}</div>
-          <div className="game-host__sub">{game.genre}</div>
+      {/* La Retro Station mostra già i suoi comandi: la barra coprirebbe il
+          menu dell'emulatore in alto, quindi la omettiamo solo per quel gioco. */}
+      {game.id !== 'retro-station' && (
+        <div className={`game-host__bar${barVisible || confirmExit ? ' is-visible' : ''}`}>
+          <div>
+            <div className="game-host__title">{game.title}</div>
+            <div className="game-host__sub">{game.genre}</div>
+          </div>
+          <div className="game-host__spacer" />
+          <span className="hint">
+            <span className="key">Esc</span> Menu / Esci
+          </span>
         </div>
-        <div className="game-host__spacer" />
-        <span className="hint">
-          <span className="key">Esc</span> Menu / Esci
-        </span>
-      </div>
+      )}
 
       <div className="game-surface" onMouseMove={() => setBarVisible(true)}>
         <GameComponent
