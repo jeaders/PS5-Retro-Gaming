@@ -3,6 +3,7 @@ import { Focusable } from '../components/Focusable'
 import { Icon } from '../components/Icons'
 import { useSystem } from '../state/useSystem'
 import { audio } from '../lib/audio'
+import { useCoarsePointer } from '../lib/useDevice'
 import { RETRO_GROUPS, RETRO_SYSTEMS, getRetroSystem } from './systems'
 import type { GameProps } from './types'
 
@@ -14,9 +15,51 @@ import type { GameProps } from './types'
  * ROM o BIOS: l'utente carica dal proprio dispositivo i file che possiede.
  */
 
+/**
+ * EmulatorJS spedisce già le mappature di default per ogni sistema (le stesse
+ * per tutti i core: `BUTTON_1` = A, `BUTTON_2` = B, …) e le traduce nei tasti
+ * logici di ciascun emulatore. Non sovrascriviamo `EJS_defaultControls`: farlo
+ * con un oggetto parziale rompe l'inizializzazione interna dei 4 giocatori.
+ * L'utente può comunque rimappare i tasti dal menu "Control Settings" in partita.
+ */
+
+/** Legenda dei tasti mostrata su PC (coincide con i default di EmulatorJS). */
+const KEY_HINTS: Array<[string, string]> = [
+  ['D-Pad', 'Frecce'],
+  ['A', 'Z'],
+  ['B', 'X'],
+  ['X', 'A'],
+  ['Y', 'S'],
+  ['L / R', 'Q / E'],
+  ['Start', 'Invio'],
+  ['Select', 'V'],
+]
+
+/** Identificativo stabile per sistema: isola comandi e impostazioni salvate. */
+function systemGameId(systemId: string): number {
+  let hash = 0
+  for (let i = 0; i < systemId.length; i += 1) {
+    hash = (hash * 31 + systemId.charCodeAt(i)) >>> 0
+  }
+  return hash
+}
+
+interface EmulatorOptions {
+  biosUrl?: string | null
+  /** Controller a schermo trasparente (smartphone e tablet). */
+  touch: boolean
+  /** Isola comandi e impostazioni per sistema. */
+  gameId: number
+}
+
 /** Documento autonomo per l'iframe: avvia EmulatorJS con core, ROM e BIOS scelti. */
-function buildDocument(core: string, romUrl: string, name: string, biosUrl?: string | null): string {
-  const safe = (value: string) => JSON.stringify(value).replace(/</g, '\\u003c')
+function buildDocument(
+  core: string,
+  romUrl: string,
+  name: string,
+  { biosUrl, touch, gameId }: EmulatorOptions,
+): string {
+  const safe = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c')
   return `<!doctype html>
 <html lang="it">
 <head>
@@ -25,6 +68,20 @@ function buildDocument(core: string, romUrl: string, name: string, biosUrl?: str
 <style>
   html, body { margin: 0; height: 100%; background: #05070d; overflow: hidden; }
   #game { width: 100%; height: 100%; }
+  /* Controller virtuale trasparente: nessun filtro costoso, per non perdere FPS. */
+  .ejs_virtualGamepad_parent { opacity: .68 !important; }
+  .ejs_virtualGamepad_button {
+    background-color: rgba(255, 255, 255, .08) !important;
+    border: 1px solid rgba(255, 255, 255, .4) !important;
+    color: rgba(255, 255, 255, .92) !important;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, .35) !important;
+    /* Feedback immediato alla pressione: la transizione di default (200ms) è lenta. */
+    transition: background-color .09s ease, border-color .09s ease, transform .09s ease !important;
+  }
+  .ejs_virtualGamepad_button_down {
+    background-color: rgba(43, 143, 240, .62) !important;
+    transform: scale(.92) !important;
+  }
 </style>
 </head>
 <body>
@@ -35,7 +92,13 @@ function buildDocument(core: string, romUrl: string, name: string, biosUrl?: str
   window.EJS_pathtodata = 'https://cdn.emulatorjs.org/stable/data/';
   window.EJS_gameUrl = ${safe(romUrl)};
   window.EJS_gameName = ${safe(name)};
+  window.EJS_gameID = ${gameId};
   ${biosUrl ? `window.EJS_biosUrl = ${safe(biosUrl)};` : ''}
+  ${
+    touch
+      ? "window.EJS_defaultOptions = { 'virtual-gamepad': 'enabled' };"
+      : ''
+  }
   window.EJS_startOnLoaded = true;
   window.EJS_color = '#2b8ff0';
   window.EJS_backgroundColor = '#05070d';
@@ -48,6 +111,7 @@ function buildDocument(core: string, romUrl: string, name: string, biosUrl?: str
 
 export function RetroStation({ paused, onTrophy, onExit }: GameProps) {
   const preselected = useSystem((s) => s.retroSystem)
+  const coarse = useCoarsePointer()
   const [systemId, setSystemId] = useState(() =>
     getRetroSystem(preselected) ? (preselected as string) : 'nes',
   )
@@ -57,6 +121,7 @@ export function RetroStation({ paused, onTrophy, onExit }: GameProps) {
 
   const inputRef = useRef<HTMLInputElement>(null)
   const biosRef = useRef<HTMLInputElement>(null)
+  const frameRef = useRef<HTMLIFrameElement>(null)
   const urlRef = useRef<string | null>(null)
   const biosUrlRef = useRef<string | null>(null)
   const trophyRef = useRef(false)
@@ -117,9 +182,19 @@ export function RetroStation({ paused, onTrophy, onExit }: GameProps) {
     return (
       <div className="retro retro--playing">
         <iframe
+          ref={frameRef}
           className="retro__frame"
           title={`${system.name} · ${rom.name}`}
-          srcDoc={buildDocument(system.id, rom.url, rom.name, bios?.url)}
+          srcDoc={buildDocument(system.id, rom.url, rom.name, {
+            biosUrl: bios?.url,
+            touch: coarse,
+            gameId: systemGameId(system.id),
+          })}
+          // Su PC la tastiera deve arrivare all'emulatore: senza focus l'input
+          // verrebbe intercettato dalla navigazione spaziale dell'interfaccia.
+          onLoad={() => {
+            if (!coarse) frameRef.current?.focus()
+          }}
           allow="gamepad; fullscreen; autoplay; clipboard-write"
         />
 
@@ -129,7 +204,11 @@ export function RetroStation({ paused, onTrophy, onExit }: GameProps) {
           <span className="retro__hud-name">
             {system.name} · {rom.name}
           </span>
-          <span className="retro__hud-hint">Clicca dentro il riquadro per giocare</span>
+          <span className="retro__hud-hint">
+            {coarse
+              ? 'Controller a schermo attivo'
+              : 'Frecce = D-Pad · Z = A · X = B · A = X · S = Y · Invio = Start'}
+          </span>
           <Focusable id="retro-change" className="btn" onActivate={backToSetup}>
             Cambia gioco
           </Focusable>
@@ -275,6 +354,33 @@ export function RetroStation({ paused, onTrophy, onExit }: GameProps) {
                 <Icon name="download" size={16} /> Carica BIOS
               </Focusable>
             </div>
+          )}
+        </div>
+
+        <div className="retro__keys">
+          <div className="retro__keys-title">
+            <Icon name="gamepad" size={15} /> Comandi predefiniti
+          </div>
+          {coarse ? (
+            <p className="retro__keys-note">
+              In partita compare un controller trasparente a schermo (D-Pad, A/B, Start/Select e i
+              tasti del sistema scelto): nessuna configurazione necessaria.
+            </p>
+          ) : (
+            <>
+              <div className="retro__keys-list">
+                {KEY_HINTS.map(([action, keys]) => (
+                  <span className="retro__key" key={action}>
+                    <b>{action}</b>
+                    <i>{keys}</i>
+                  </span>
+                ))}
+              </div>
+              <p className="retro__keys-note">
+                Tastiera già mappata per ogni emulatore: avvia il gioco e premi i tasti. Su N64 e
+                PlayStation lo stick analogico sinistro è su F / G / T / H.
+              </p>
+            </>
           )}
         </div>
 

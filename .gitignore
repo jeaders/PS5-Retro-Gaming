@@ -25,3 +25,40 @@ npm-debug.log*
 .env
 .env.*
 !.env.example
+
+# ROM, BIOS e salvataggi caricati dall'utente.
+# Il progetto non distribuisce contenuti protetti da copyright: questi file
+# restano solo in locale e non vengono mai pubblicati.
+*.zip
+*.7z
+*.rar
+*.gba
+*.gbc
+*.gb
+*.nes
+*.sfc
+*.smc
+*.n64
+*.z64
+*.v64
+*.gen
+*.smd
+*.iso
+*.cue
+*.chd
+*.pbp
+*.a26
+*.a78
+*.col
+*.ws
+*.wsc
+*.ngp
+*.ngc
+*.rom
+*.bin
+*.sav
+*.srm
+*.state
+*.unf
+bios/*
+roms/*

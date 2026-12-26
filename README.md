@@ -1,84 +1,173 @@
-# PlayStation 5 · Web Experience
+<div align="center">
 
-Una web app che ricrea l'esperienza dell'interfaccia PlayStation 5 direttamente nel browser:
-sequenza di avvio, home con tile, libreria, store e profilo. Include una raccolta di
-minigiochi giocabili e una **Retro Station** basata su [EmulatorJS](https://emulatorjs.org)
-per i sistemi classici. Funziona con mouse, tastiera, **controller Bluetooth** e **touch**.
+<img src="docs/banner.png" alt="PlayStation 5 · Web Experience — Alex Mirici, Web Developer" width="820">
 
-> Progetto dimostrativo e non affiliato a Sony. "PlayStation" e "PS5" sono marchi dei
-> rispettivi proprietari e qui sono usati solo a scopo illustrativo.
+**L'esperienza della console PlayStation 5, ricostruita nel browser.**
+Boot sequence, home a tile, libreria, store live, profilo, impostazioni, minigiochi e una
+**Retro Station** con oltre 30 sistemi emulati. Con mouse, tastiera, controller Bluetooth e touch.
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-3d9bff.svg?style=flat-square)](LICENSE)
+[![Made with Vite](https://img.shields.io/badge/Vite-5-646CFF.svg?style=flat-square&logo=vite&logoColor=white)](https://vite.dev)
+[![React 18](https://img.shields.io/badge/React-18-61DAFB.svg?style=flat-square&logo=react&logoColor=black)](https://react.dev)
+[![Three.js](https://img.shields.io/badge/Three.js-0.169-000000.svg?style=flat-square&logo=three.js&logoColor=white)](https://threejs.org)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6.svg?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![Node](https://img.shields.io/badge/Node-20+-339933.svg?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org)
+[![Deploy: Netlify](https://img.shields.io/badge/Deploy-Netlify-00C7B7.svg?style=flat-square&logo=netlify&logoColor=white)](#deploy-su-netlify)
+
+<sub>Progetto dimostrativo, non affiliato a Sony Interactive Entertainment. Vedi le <a href="#note-legali">note legali</a>.</sub>
+
+</div>
+
+---
+
+## Indice
+
+- [Panoramica](#panoramica)
+- [Screenshot](#screenshot)
+- [Funzionalità](#funzionalità)
+- [Stack tecnologico](#stack-tecnologico)
+- [Avvio in locale](#avvio-in-locale)
+- [Controlli](#controlli)
+- [Struttura del progetto](#struttura-del-progetto)
+- [Deploy su Netlify](#deploy-su-netlify)
+- [Note legali](#note-legali)
+- [Licenza](#licenza)
+
+---
+
+## Panoramica
+
+**PS5 Web Experience** è una single-page application che ricrea look & feel dell'interfaccia
+PlayStation 5 — dalla sequenza di accensione al sistema di navigazione a tile — e la rende
+davvero utilizzabile: si sfogliano giochi, si apre la libreria, si consulta uno store con dati
+**reali** (nessun mock) e si avviano veri titoli giocabili, inclusi emulatori retro.
+
+L'obiettivo non è un mockup, ma una piccola console *funzionante* nel browser:
+
+- Un **boot** in stile Orbis con wordmark animato e sblocco audio al primo input.
+- Una **navigazione spaziale** (frecce/WASD, gamepad o gesti) con indicatori di focus coerenti.
+- Uno **sfondo 3D** in Three.js che si tinge del colore del titolo selezionato.
+- Una **Retro Station** con core libretro in WebAssembly per oltre 30 sistemi classici.
+
+## Screenshot
+
+**Home** · tile scorrevoli, sfondo dinamico e pannello del titolo selezionato
+
+<img src="docs/screenshots/02-home.png" alt="Home della PS5 Web Experience" width="100%">
+
+<table>
+<tr>
+<td width="50%"><sub><b>Boot sequence</b></sub><img src="docs/screenshots/01-boot-sequence.png" alt="Boot sequence" width="100%"></td>
+<td width="50%"><sub><b>Libreria</b></sub><img src="docs/screenshots/03-libreria.png" alt="Libreria con filtri e statistiche" width="100%"></td>
+</tr>
+<tr>
+<td width="50%"><sub><b>Store — catalogo live</b></sub><img src="docs/screenshots/04-store.png" alt="Store con dati reali" width="100%"></td>
+<td width="50%"><sub><b>Profilo</b></sub><img src="docs/screenshots/05-profilo.png" alt="Profilo con statistiche reali" width="100%"></td>
+</tr>
+<tr>
+<td width="50%"><sub><b>Retro Station — 30+ sistemi</b></sub><img src="docs/screenshots/08-retro-station.png" alt="Retro Station con i sistemi emulati" width="100%"></td>
+<td width="50%"><sub><b>Gioco in esecuzione</b></sub><img src="docs/screenshots/09-gioco-in-esecuzione.png" alt="Un gioco avviato dentro l'interfaccia" width="100%"></td>
+</tr>
+<tr>
+<td width="50%"><sub><b>Impostazioni</b></sub><img src="docs/screenshots/06-impostazioni.png" alt="Impostazioni di sistema" width="100%"></td>
+<td width="50%"><sub><b>Centro di controllo</b></sub><img src="docs/screenshots/07-centro-di-controllo.png" alt="Centro di controllo rapido" width="100%"></td>
+</tr>
+</table>
+
+**Mobile & tablet** · interfaccia completamente responsive, con gamepad virtuale su touch
+
+<table>
+<tr>
+<td width="25%"><img src="docs/screenshots/10-mobile-boot.png" alt="Boot su mobile" width="100%"></td>
+<td width="25%"><img src="docs/screenshots/11-mobile-home.png" alt="Home su mobile" width="100%"></td>
+<td width="25%"><img src="docs/screenshots/12-mobile-libreria.png" alt="Libreria su mobile" width="100%"></td>
+<td width="25%"><img src="docs/screenshots/13-mobile-store.png" alt="Store su mobile" width="100%"></td>
+</tr>
+</table>
 
 ## Funzionalità
 
-- **Boot sequence** stile PS5 con wordmark animato e sblocco audio al primo tocco.
-- **Home** con tile scorrevoli, sfondo dinamico in base al titolo selezionato e ripresa rapida.
+- **Boot sequence** in stile PS5 con wordmark animato a effetto *sheen* e sblocco dell'audio al primo tocco.
+- **Home** con tile scorrevoli, sfondo dinamico legato al titolo selezionato e riga *Riprendi*.
 - **Libreria** con filtri (tutti / recenti / preferiti), ordinamento, tempo di gioco e trofei reali.
-- **Store** con catalogo **live** (API pubbliche CheapShark e FreeToGame) e schede di dettaglio.
-- **Profilo** con statistiche derivate dall'uso reale (tempo, giochi avviati, trofei, preferiti).
-- **Impostazioni** complete (account, schermo, audio, rete, sistema, pairing controller).
-- **Retro Station**: emulazione di 30+ sistemi tramite core libretro/WASM caricati da CDN.
-- **Giochi web-native**: 2048, Neon Serpent, AstroDrift, NeonPulse, SkyHopper, Void Invaders,
-  Brick Blitz, Block Cascade, Pong Arena, Mind Match, Tris, Forza 4, Campo Minato, Simon.
-- **Sfondo 3D** in Three.js che reagisce alla selezione e va in pausa durante i giochi.
-- **Controlli**: mouse, tastiera, **Gamepad API** (pad fisici) e **comandi virtuali su touch**.
-- **Responsive**: layout ottimizzato per desktop, tablet e smartphone (verticale e orizzontale).
+- **Store** con catalogo **live** da API pubbliche ([CheapShark](https://www.cheapshark.com/api) e [FreeToGame](https://www.freetogame.com/api-doc)) e schede di dettaglio.
+- **Profilo** con statistiche derivate dall'uso reale (tempo di gioco, titoli avviati, trofei, preferiti).
+- **Impostazioni** complete: account, schermo, audio, rete, sistema e pairing del controller.
+- **Retro Station**: emulazione di **32 sistemi** tramite core libretro/WASM (EmulatorJS). Supporta ROM *drag & drop*, BIOS per i sistemi che lo richiedono e controlli predefiniti per ogni emulatore.
+- **15 titoli giocabili** web-native: Astro Drift, Neon Pulse, 2048, Neon Serpent, Brick Blitz, Block Cascade, Mind Match, Pong Arena, Sky Hopper, Void Invaders, Tris, Forza 4, Campo Minato, Sequenza — più la Retro Station.
+- **Sfondo 3D** in Three.js che reagisce alla selezione e va in pausa durante i giochi per liberare GPU.
+- **Controlli adattivi**: mouse e tastiera su desktop, **Gamepad API** per pad fisici via Bluetooth, **gamepad virtuale trasparente** su touch.
+- **Responsive**: layout ottimizzato per desktop, tablet e smartphone, in verticale e orizzontale.
 
-## Stack
+## Stack tecnologico
 
-- [Vite](https://vite.dev) 5 · [React](https://react.dev) 18 · TypeScript 5
-- [Three.js](https://threejs.org) per lo sfondo 3D · [Zustand](https://zustand-demo.pmnd.rs) per lo stato
-- CSS scritto a mano (nessun framework) con design token e animazioni GPU-friendly
-- [EmulatorJS](https://emulatorjs.org) per l'emulazione retro (caricato da CDN)
-
-## Requisiti
-
-- **Node.js 20+** e npm
+| Ambito | Tecnologia |
+| --- | --- |
+| Build & dev server | [Vite](https://vite.dev) 5 |
+| UI | [React](https://react.dev) 18 + TypeScript 5 |
+| Stato globale | [Zustand](https://zustand-demo.pmnd.rs) (con persistenza `localStorage`) |
+| Grafica 3D | [Three.js](https://threejs.org) (shader personalizzati per lo sfondo) |
+| Emulazione | [EmulatorJS](https://emulatorjs.org) / libretro in WebAssembly (da CDN) |
+| Stile | CSS scritto a mano con design token, animazioni GPU-friendly e breakpoint responsive |
 
 ## Avvio in locale
 
+Requisiti: **Node.js 20+** e npm.
+
 ```bash
+# 1. Clona il repository
+git clone https://github.com/jeaders/PS5-Retro-Gaming.git
+cd PS5-Retro-Gaming
+
+# 2. Installa le dipendenze
 npm install
+
+# 3. Avvia il server di sviluppo
 npm run dev
 ```
 
-Il server di sviluppo si avvia su `http://localhost:5173` (esposto anche in rete locale).
+L'app è disponibile su `http://localhost:5173` (esposta anche in rete locale per provarla da smartphone o tablet).
 
-## Build di produzione
+**Build di produzione:**
 
 ```bash
-npm run build     # esegue il type-check (tsc) e genera la cartella dist/
+npm run build     # type-check (tsc) + bundle → dist/
 npm run preview   # anteprima locale della build
 ```
 
-L'output di build è in `dist/`.
+## Controlli
+
+| Azione | Tastiera | Gamepad | Touch |
+| --- | --- | --- | --- |
+| Naviga | Frecce / WASD | D-pad / stick | Swipe / tap |
+| Conferma | `Invio` | ✕ | Tap |
+| Indietro | `Esc` / `Backspace` | ○ | Pulsante *Indietro* |
+| Centro di controllo | `Tab` | △ | Icona in alto a destra |
+
+- **Gamepad Bluetooth**: accoppia il pad dal sistema operativo, premi un tasto per attivarlo e verificalo in *Impostazioni → Sistema → Rileva controller*.
+- **Touch**: su smartphone e tablet compaiono automaticamente i comandi virtuali; durante l'emulazione diventa disponibile un **gamepad trasparente** reattivo.
 
 ## Struttura del progetto
 
 ```
 src/
-  components/   Shell, Home, Libreria, Store, Profilo, Impostazioni, control center, comandi touch
-  games/        Giochi web-native, Retro Station e registry dei titoli (registry.ts)
+  components/   Shell, Home, Libreria, Store, Profilo, Impostazioni, Control Center, comandi touch
+  games/        Titoli web-native, Retro Station e registry centrale (registry.ts, systems.ts)
   lib/          Audio, catalogo dati live, gamepad, navigazione spaziale, utility
   state/        Stato globale (Zustand) con persistenza
   styles/       base.css, shell.css, views.css, games.css (inclusi i breakpoint responsive)
+docs/           Banner e screenshot usati in questo README
 ```
-
-## Controller e touch
-
-- **Gamepad**: accoppia il pad via Bluetooth dal sistema operativo, premi un tasto per
-  attivarlo e usa *Impostazioni → Sistema → Rileva controller*.
-- **Touch**: su smartphone e tablet compaiono automaticamente un **D-pad** e un **tasto
-  azione** a schermo, oltre al pulsante menu per uscire dal gioco.
 
 ## Deploy su Netlify
 
 Il repository include già [`netlify.toml`](netlify.toml) con comando di build, cartella di
-pubblicazione e redirect SPA (`/* → /index.html`), quindi non serve configurare nulla a mano.
+pubblicazione e redirect SPA (`/* → /index.html`): non serve configurare nulla a mano.
 
 ### Opzione A — Da GitHub (consigliata)
 
-1. Collega il repository su Netlify: **Add new site → Import an existing project → GitHub**.
-2. Seleziona il repository. Build command, publish directory e Node sono rilevati da `netlify.toml`.
+1. Su Netlify: **Add new site → Import an existing project → GitHub**.
+2. Seleziona il repository; comando di build, publish directory e versione di Node vengono letti da `netlify.toml`.
 3. Avvia il deploy: ogni push sul branch di produzione aggiorna automaticamente il sito.
 
 ### Opzione B — Da terminale (Netlify CLI)
@@ -86,23 +175,31 @@ pubblicazione e redirect SPA (`/* → /index.html`), quindi non serve configurar
 ```bash
 npm i -g netlify-cli
 netlify login
-netlify init      # collega il sito esistente o ne crea uno nuovo
+netlify init      # collega un sito esistente o ne crea uno nuovo
 netlify deploy --prod
 ```
 
-## Pubblicare su GitHub
+## Note legali
 
-```bash
-git init
-git add .
-git commit -m "PlayStation 5 · Web Experience"
-git branch -M main
-git remote add origin https://github.com/<utente>/<repo>.git
-git push -u origin main
-```
+- Il progetto è **dimostrativo** e **non è affiliato, approvato o sponsorizzato da Sony Interactive Entertainment**.
+  "PlayStation", "PS5" e i relativi simboli sono marchi dei rispettivi proprietari e sono qui citati a scopo illustrativo.
+- Il repository **non include né distribuisce ROM o BIOS protetti da copyright**. La Retro Station
+  carica esclusivamente i file selezionati dall'utente dal proprio dispositivo: usa solo contenuti
+  di cui possiedi i diritti o che sono di pubblico dominio / liberamente distribuibili.
+- Le copertine dei titoli web-native sono generate proceduralmente e non riproducono artwork protetti.
 
-## Note legali sulle ROM
+## Licenza
 
-Il progetto **non include né distribuisce ROM o BIOS protetti da copyright**. La Retro
-Station carica i file che l'utente seleziona dal proprio dispositivo: usa solo contenuti
-di cui possiedi i diritti o che sono di pubblico dominio / liberamente distribuibili.
+Rilasciato sotto licenza **MIT** — vedi il file [LICENSE](LICENSE).
+
+---
+
+<div align="center">
+
+**Realizzato da Alex Mirici — Web Developer**
+
+<a href="https://github.com/jeaders">github.com/jeaders</a> · <a href="mailto:alexmirici@gmail.com">alexmirici@gmail.com</a>
+
+<sub>© 2026 Alex Mirici. Distribuito con licenza MIT.</sub>
+
+</div>

@@ -26,6 +26,26 @@ interface BatteryManager extends EventTarget {
   charging: boolean
 }
 
+/**
+ * True quando il dispositivo è pilotato col dito (puntatore "coarse"):
+ * smartphone e tablet. Serve a scegliere i comandi a schermo al posto della
+ * tastiera.
+ */
+export function useCoarsePointer(): boolean {
+  const [coarse, setCoarse] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches,
+  )
+
+  useEffect(() => {
+    const mq = window.matchMedia('(pointer: coarse)')
+    const onChange = () => setCoarse(mq.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
+
+  return coarse
+}
+
 export function useDevice(): DeviceState {
   const [state, setState] = useState<DeviceState>({
     online: navigator.onLine,

@@ -512,6 +512,55 @@
   color: var(--ink-mute);
   line-height: 1.6;
 }
+.retro__keys {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: rgba(124, 92, 255, 0.08);
+  border: 1px solid rgba(124, 92, 255, 0.28);
+}
+.retro__keys-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  color: #cdc2ff;
+}
+.retro__keys-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 9px;
+}
+.retro__key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--stroke);
+  font-size: 11.5px;
+}
+.retro__key b {
+  font-weight: 650;
+  color: var(--ink);
+}
+.retro__key i {
+  font-style: normal;
+  color: var(--ink-dim);
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.08);
+}
+.retro__keys-note {
+  font-size: 11.5px;
+  color: var(--ink-mute);
+  line-height: 1.6;
+}
 .retro--playing {
   position: relative;
 }
@@ -545,9 +594,8 @@
   gap: 12px;
   padding: 9px 14px;
   border-radius: 99px;
-  background: rgba(6, 10, 18, 0.72);
+  background: rgba(6, 10, 18, 0.86);
   border: 1px solid var(--stroke);
-  backdrop-filter: blur(10px);
   max-width: min(92%, 900px);
 }
 .retro__hud-name {
@@ -821,5 +869,13 @@
   }
   .touch-controls {
     padding-bottom: 12px;
+  }
+}
+
+/* Su touch la barra resta in alto: in basso ci sono i comandi a schermo. */
+@media (pointer: coarse) {
+  .retro__hud {
+    top: 12px;
+    bottom: auto;
   }
 }

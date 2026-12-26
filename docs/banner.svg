@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 400" width="1280" height="400" role="img" aria-label="PlayStation 5 Web Experience">
+  <title>PlayStation 5 · Web Experience — by Alex Mirici</title>
+
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#070a12"/>
+      <stop offset="0.55" stop-color="#05070d"/>
+      <stop offset="1" stop-color="#080c1a"/>
+    </linearGradient>
+
+    <radialGradient id="glowBlue" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#2b8ff0" stop-opacity="0.42"/>
+      <stop offset="1" stop-color="#2b8ff0" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowViolet" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#7c5cff" stop-opacity="0.36"/>
+      <stop offset="1" stop-color="#7c5cff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowPink" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ff4fd8" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#ff4fd8" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="silver" x1="0" y1="0" x2="0.28" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.42" stop-color="#e6eefb"/>
+      <stop offset="0.72" stop-color="#a8bcd8"/>
+      <stop offset="1" stop-color="#7f93b0"/>
+    </linearGradient>
+    <linearGradient id="blue" x1="0" y1="0" x2="0.2" y2="1">
+      <stop offset="0" stop-color="#a9d6ff"/>
+      <stop offset="0.5" stop-color="#3d9bff"/>
+      <stop offset="1" stop-color="#1466d4"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="0.4">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="0.45" stop-color="#ffffff" stop-opacity="0.5"/>
+      <stop offset="0.6" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+
+    <linearGradient id="tri" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8bffe2"/><stop offset="1" stop-color="#0fb98e"/>
+    </linearGradient>
+    <linearGradient id="cir" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff9aa0"/><stop offset="1" stop-color="#e2303f"/>
+    </linearGradient>
+    <linearGradient id="squ" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffb3e2"/><stop offset="1" stop-color="#e0449f"/>
+    </linearGradient>
+    <linearGradient id="cro" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a7d3ff"/><stop offset="1" stop-color="#1668d6"/>
+    </linearGradient>
+
+    <pattern id="grid" width="44" height="44" patternUnits="userSpaceOnUse">
+      <path d="M44 0H0V44" fill="none" stroke="#8fb4e8" stroke-opacity="0.055" stroke-width="1"/>
+    </pattern>
+
+    <filter id="soft" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="14"/>
+    </filter>
+    <filter id="gloss" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="10" stdDeviation="16" flood-color="#000000" flood-opacity="0.55"/>
+    </filter>
+  </defs>
+
+  <rect width="1280" height="400" fill="url(#bg)"/>
+  <rect width="1280" height="400" fill="url(#grid)"/>
+  <ellipse cx="250" cy="120" rx="420" ry="260" fill="url(#glowBlue)"/>
+  <ellipse cx="1080" cy="330" rx="440" ry="260" fill="url(#glowViolet)"/>
+  <ellipse cx="760" cy="40" rx="320" ry="180" fill="url(#glowPink)"/>
+
+  <rect x="0.5" y="0.5" width="1279" height="399" fill="none" stroke="#ffffff" stroke-opacity="0.07"/>
+
+  <g transform="translate(72 152)" filter="url(#gloss)">
+    <rect width="96" height="96" rx="22" fill="#ffffff" fill-opacity="0.05" stroke="#ffffff" stroke-opacity="0.1"/>
+    <g transform="translate(0 0)">
+      <g transform="scale(0.96)">
+        <path d="M50 8 66 36H34z" fill="url(#tri)"/>
+        <circle cx="21" cy="51" r="13.5" fill="url(#cir)"/>
+        <rect x="64" y="38" width="27" height="27" rx="6.5" fill="url(#squ)"/>
+        <g transform="translate(50 76)" fill="url(#cro)">
+          <rect x="-14" y="-4.5" width="28" height="9" rx="3.5" transform="rotate(45)"/>
+          <rect x="-14" y="-4.5" width="28" height="9" rx="3.5" transform="rotate(-45)"/>
+        </g>
+      </g>
+    </g>
+  </g>
+
+  <text x="212" y="146" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="700"
+        letter-spacing="7.5" fill="#7fb6ff">WEB EXPERIENCE</text>
+
+  <text x="206" y="222" font-family="Helvetica, Arial, sans-serif" font-size="74" font-weight="700" fill="url(#silver)">
+    PlayStation
+  </text>
+  <text x="612" y="222" font-family="Helvetica, Arial, sans-serif" font-size="74" font-weight="700" fill="url(#blue)">5</text>
+
+  <rect x="212" y="248" width="330" height="2" rx="1" fill="url(#sheen)"/>
+
+  <text x="212" y="292" font-family="Helvetica, Arial, sans-serif" font-size="20" fill="#a9b6c9">
+    Interfaccia PS5, minigiochi e retro gaming nel browser
+  </text>
+
+  <g font-family="Helvetica, Arial, sans-serif" font-size="14.5" fill="#6f7d92">
+    <text x="72" y="360">Alex Mirici — Web Developer</text>
+    <text x="1208" y="360" text-anchor="end">github.com/jeaders/PS5-Retro-Gaming</text>
+    <text x="640" y="360" text-anchor="middle" fill="#4d596e">MIT License · Vite · React · Three.js</text>
+  </g>
+</svg>
